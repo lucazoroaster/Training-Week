@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#01696f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Workout Timer" />
+  <title>Workout Timer</title>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="light"] {
+      --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+      --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+      --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+      --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+      --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+      --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
+      --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem;
+      --space-12: 3rem; --space-16: 4rem;
+      --color-bg: #f4f4f1; --color-surface: #fcfcfa; --color-surface-2: #f1f2ef;
+      --color-surface-offset: #e5e7e2; --color-border: #d1d4cc; --color-divider: #dadcd6;
+      --color-text: #141518; --color-text-muted: #5d6168; --color-text-faint: #8f949b;
+      --color-primary: #d7ff00; --color-primary-hover: #bddf00; --color-primary-highlight: #edf7b8;
+      --color-success: #bce200; --color-warning: #d7ff00; --color-error: #ff678e;
+      --radius-sm: 0.5rem; --radius-md: 0.75rem; --radius-lg: 1rem; --radius-xl: 1.25rem; --radius-full: 9999px;
+      --shadow-sm: 0 1px 2px rgba(20,21,24,.06); --shadow-md: 0 16px 34px rgba(20,21,24,.10);
+      --transition: 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      --font-body: 'Satoshi', system-ui, sans-serif;
+      --font-display: 'Satoshi', system-ui, sans-serif;
+      --day-card-bg: linear-gradient(180deg, #fbfbf8 0%, #eceee8 100%);
+      --day-card-title: #141518;
+      --day-card-text: #5d6168;
+    }
+    [data-theme="dark"] {
+      --color-bg: #090909; --color-surface: #121315; --color-surface-2: #1a1b1e;
+      --color-surface-offset: #25262a; --color-border: #2f3034; --color-divider: #242529;
+      --color-text: #f3f3ef; --color-text-muted: #b8b9be; --color-text-faint: #7d8087;
+      --color-primary: #d7ff00; --color-primary-hover: #bddf00; --color-primary-highlight: #2a3011;
+      --color-success: #d7ff00; --color-warning: #d7ff00; --color-error: #ff678e;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.22); --shadow-md: 0 18px 40px rgba(0,0,0,.42);
+      --day-card-bg: linear-gradient(180deg, #222428 0%, #111214 100%);
+      --day-card-title: #ffffff;
+      --day-card-text: #c5c8cd;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: none; text-size-adjust: none; scroll-behavior: smooth; }
+    body {
+      margin: 0; min-height: 100dvh; font-family: var(--font-body); font-size: var(--text-base);
+      background:
+        radial-gradient(circle at top right, color-mix(in srgb, var(--color-primary) 7%, transparent), transparent 24%),
+        radial-gradient(circle at 12% 0%, color-mix(in srgb, white 4%, transparent), transparent 20%),
+        var(--color-bg);
+      color: var(--color-text); line-height: 1.5;
+    }
+    button, input { font: inherit; }
+    img { display: block; max-width: 100%; height: auto; }
+    .app { width: min(100%, 760px); margin: 0 auto; padding: max(var(--space-4), env(safe-area-inset-top)) var(--space-4) max(var(--space-6), env(safe-area-inset-bottom)); }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+      margin-bottom: var(--space-6);
+    }
+    .brand { display: flex; align-items: center; gap: var(--space-3); }
+    .brand h1 { margin: 0; font-size: var(--text-lg); line-height: 1.1; }
+    .brand p { margin: 0; color: var(--color-text-muted); font-size: var(--text-sm); }
+    .theme-toggle {
+      width: 3rem; height: 3rem; border-radius: var(--radius-full); border: 1px solid var(--color-border);
+      background: var(--color-surface); color: var(--color-text); display: grid; place-items: center;
+      box-shadow: var(--shadow-sm);
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .day-grid {
+      display: grid; gap: var(--space-4);
+    }
+    .card {
+      background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+      border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
+      border-radius: var(--radius-xl); box-shadow: var(--shadow-sm);
+      padding: var(--space-5);
+      backdrop-filter: blur(14px);
+    }
+    .day-card { cursor: pointer; text-align: left; min-height: 9rem; display: flex; flex-direction: column; justify-content: space-between; background: var(--day-card-bg); border: 1px solid color-mix(in srgb, var(--color-primary) 20%, var(--color-border)); }
+    .day-card h2 { color: var(--day-card-title); margin: 0 0 var(--space-2); font-size: var(--text-lg); }
+    .day-card p { margin: 0; color: var(--day-card-text); }
+    .chip-row, .series-dots { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .chip {
+      display: inline-flex; align-items: center; min-height: 2rem; padding: 0 var(--space-3); border-radius: var(--radius-full);
+      background: color-mix(in srgb, var(--color-primary) 16%, var(--color-surface)); color: var(--color-primary); font-size: var(--text-sm); font-weight: 700;
+    }
+    .header-block { display: flex; justify-content: space-between; gap: var(--space-3); align-items: start; margin-bottom: var(--space-4); }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; padding: 0 var(--space-4);
+      border: 1px solid var(--color-border); border-radius: var(--radius-full); background: var(--color-surface);
+      color: var(--color-text); margin-bottom: var(--space-4);
+    }
+    .exercise-title { margin: 0; font-size: var(--text-xl); line-height: 1.1; }
+    .muted { color: var(--color-text-muted); }
+    .exercise-media {
+      border-radius: var(--radius-lg); overflow: hidden; background: var(--color-surface-offset); min-height: 13rem;
+      display: grid; place-items: center; margin-bottom: var(--space-4); border: 1px solid var(--color-border);
+    }
+    .exercise-media img { width: 100%; height: 100%; object-fit: cover; }
+    .media-placeholder { padding: var(--space-6); text-align: center; color: var(--color-text-muted); }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); margin-bottom: var(--space-4); }
+    .stat { padding: var(--space-4); background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+    .stat .label { font-size: var(--text-xs); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: .08em; }
+    .stat .value { font-size: var(--text-lg); font-weight: 700; }
+    .timer-box {
+      text-align: center; padding: var(--space-5); border-radius: var(--radius-xl); background: linear-gradient(180deg, var(--color-surface), #141518);
+      border: 1px solid var(--color-border); margin-bottom: var(--space-4);
+    }
+    .timer-label { color: var(--color-text-muted); font-size: var(--text-sm); margin-bottom: var(--space-2); }
+    .timer-display { font-size: clamp(2.75rem, 10vw, 4.75rem); font-weight: 700; line-height: 1; margin-bottom: var(--space-3); font-variant-numeric: tabular-nums; }
+    .progress-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+    .series-dot {
+      width: .85rem; height: .85rem; border-radius: 50%; background: var(--color-surface-offset); border: 1px solid var(--color-border);
+    }
+    .series-dot.done { background: var(--color-success); border-color: var(--color-success); }
+    .series-dot.current { background: var(--color-primary); border-color: var(--color-primary); transform: scale(1.18); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 12%, transparent); }
+    .status-banner {
+      display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.9rem; padding: 0 var(--space-4);
+      border-radius: var(--radius-full); background: color-mix(in srgb, var(--color-primary) 14%, var(--color-surface));
+      color: var(--color-primary); border: 1px solid color-mix(in srgb, var(--color-primary) 28%, transparent);
+      font-weight: 700; margin-top: var(--space-3);
+    }
+    .actions { display: grid; gap: var(--space-3); }
+    .btn {
+      min-height: 3.25rem; border-radius: var(--radius-full); padding: 0 var(--space-5); border: none; font-weight: 700;
+      display: inline-flex; justify-content: center; align-items: center; gap: var(--space-2);
+      transition: transform var(--transition), background var(--transition), opacity var(--transition);
+    }
+    .btn:active { transform: scale(.985); }
+    .btn-primary { background: var(--color-primary); color: #111111; }
+    .btn-primary:hover { background: var(--color-primary-hover); }
+    .btn-secondary { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-border); }
+    .btn-warning { background: color-mix(in srgb, var(--color-primary) 18%, var(--color-surface-2)); color: var(--color-primary); border: 1px solid color-mix(in srgb, var(--color-primary) 35%, transparent); }
+    .btn[hidden] { display: none !important; }
+    .exercise-list { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+    .exercise-item { padding: var(--space-4); background: var(--color-surface-2); border-radius: var(--radius-lg); border: 1px solid var(--color-border); }
+    .exercise-item strong { display: block; margin-bottom: .2rem; }
+    .hint { font-size: var(--text-sm); color: var(--color-text-muted); }
+    .footer-note { margin-top: var(--space-6); text-align: center; color: var(--color-text-muted); font-size: var(--text-sm); }
+    @media (min-width: 720px) {
+      .day-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div>
+          <h1>Workout Timer</h1>
+          <p>Scheda guidata con recuperi automatici</p>
+        </div>
+      </div>
+      <button class="theme-toggle" data-theme-toggle aria-label="Cambia tema">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </header>
+
+    <main>
+      <section id="screen-home" class="screen active" aria-labelledby="days-title">
+        <div class="card" style="margin-bottom: var(--space-4);">
+          <div class="header-block">
+            <div>
+              <p class="chip">3 giorni</p>
+              <h2 id="days-title" class="exercise-title" style="font-size: var(--text-xl); margin-top: var(--space-2);">Scegli la seduta</h2>
+            </div>
+          </div>
+          <p class="muted">Tocca un giorno per iniziare. Quando premi “Fine serie”, parte il timer di recupero. Finite tutte le serie, compare “Prossimo esercizio”.</p>
+        </div>
+        <div id="day-grid" class="day-grid"></div>
+        <p class="footer-note">Per aggiungerla alla Home screen: apri il file nel browser del telefono e usa “Aggiungi a schermata Home”.</p>
+      </section>
+
+      <section id="screen-workout" class="screen" aria-live="polite">
+        <button class="back-btn" id="back-home">← Torna ai giorni</button>
+        <div class="card">
+          <div class="header-block">
+            <div>
+              <p id="day-name" class="chip"></p>
+              <p id="exercise-counter" class="muted" style="margin: var(--space-2) 0 0;"></p>
+            </div>
+          </div>
+
+          <div class="exercise-media" id="exercise-media"></div>
+
+          <h2 id="exercise-title" class="exercise-title"></h2>
+          <p id="exercise-subtitle" class="muted" style="margin: var(--space-2) 0 var(--space-4);"></p>
+
+          <div class="stat-grid">
+            <div class="stat"><div class="label">Serie</div><div class="value" id="series-value"></div></div>
+            <div class="stat"><div class="label">Reps</div><div class="value" id="reps-value"></div></div>
+            <div class="stat"><div class="label">Recupero</div><div class="value" id="rest-value"></div></div>
+          </div>
+
+          <div class="progress-row">
+            <strong>Progressione serie</strong>
+            <div class="series-dots" id="series-dots"></div>
+          </div>
+
+          <div class="timer-box">
+            <div id="status-banner" class="status-banner" hidden>✓ Esercizio completato</div>
+            <div class="timer-label" id="timer-label">Pronto per iniziare</div>
+            <div class="timer-display" id="timer-display">00:00</div>
+            <div class="hint" id="timer-hint">Scegli una serie completata per avviare il recupero.</div>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-primary" id="finish-set">Fine serie</button>
+            <button class="btn btn-warning" id="skip-rest">Salta recupero</button>
+            <button class="btn btn-secondary" id="next-exercise" hidden>Prossimo esercizio</button>
+            <button class="btn btn-secondary" id="reset-exercise">Reset esercizio</button>
+          </div>
+
+          <div>
+            <h3 style="margin: var(--space-6) 0 var(--space-3); font-size: var(--text-lg);">Tutti gli esercizi della seduta</h3>
+            <div id="exercise-list" class="exercise-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const workoutData = {
+      "Lower Body": [
+        { name: "Back squat", sets: 4, reps: "5-8", restMin: 120, restMax: 150 },
+        { name: "RDL con bilanciere", sets: 3, reps: "6-10", restMin: 90, restMax: 120 },
+        { name: "Bulgarian split squat con bilanciere", sets: 3, reps: "8-10 per gamba", restMin: 75, restMax: 90 },
+        { name: "Hip thrust con bilanciere su panca", sets: 3, reps: "8-12", restMin: 60, restMax: 75 },
+        { name: "Calf raise in piedi", sets: 3, reps: "12-20", restMin: 45, restMax: 60 },
+        { name: "Leg curl da sdraiato", sets: 3, reps: "12-15", restMin: 45, restMax: 60 }
+      ],
+      "Upper Body": [
+        { name: "Panca piana con bilanciere", sets: 4, reps: "6-8", restMin: 90, restMax: 120 },
+        { name: "Spinte con manubri 30 gradi", sets: 4, reps: "8-10", restMin: 90, restMax: 120 },
+        { name: "Rematore con bilanciere presa larga", sets: 3, reps: "6-10", restMin: 90, restMax: 120 },
+        { name: "T-Bar presa stretta", sets: 4, reps: "18-22", restMin: 60, restMax: 75 },
+        { name: "French press con bilanciere EZ", sets: 3, reps: "10-15", restMin: 45, restMax: 60 },
+        { name: "Curl bicipiti con bilanciere EZ", sets: 3, reps: "10-15", restMin: 45, restMax: 60 },
+        { name: "Alzate laterali con manubri", sets: 3, reps: "10-15", restMin: 45, restMax: 60 }
+      ],
+      "Core e Complementari": [
+        { name: "Half-kneeling landmine press", sets: 4, reps: "6-8 per lato", restMin: 45, restMax: 60 },
+        { name: "Pallof press", sets: 3, reps: "10-12 per lato", restMin: 45, restMax: 60 },
+        { name: "Side plank", sets: 3, reps: "20-40 secondi per lato", restMin: 45, restMax: 60 },
+        { name: "Face pull", sets: 3, reps: "12-15", restMin: 45, restMax: 60 },
+        { name: "Chest-supported row", sets: 3, reps: "8-12", restMin: 45, restMax: 60 }
+      ]
+    };
+
+    const state = {
+      currentDay: null,
+      exerciseIndex: 0,
+      completedSets: 0,
+      timer: null,
+      remaining: 0,
+      usingMaxRest: false
+    };
+
+    const el = {
+      home: document.getElementById('screen-home'),
+      workout: document.getElementById('screen-workout'),
+      dayGrid: document.getElementById('day-grid'),
+      dayName: document.getElementById('day-name'),
+      counter: document.getElementById('exercise-counter'),
+      media: document.getElementById('exercise-media'),
+      title: document.getElementById('exercise-title'),
+      subtitle: document.getElementById('exercise-subtitle'),
+      seriesValue: document.getElementById('series-value'),
+      repsValue: document.getElementById('reps-value'),
+      restValue: document.getElementById('rest-value'),
+      seriesDots: document.getElementById('series-dots'),
+      timerLabel: document.getElementById('timer-label'),
+      timerDisplay: document.getElementById('timer-display'),
+      timerHint: document.getElementById('timer-hint'),
+      statusBanner: document.getElementById('status-banner'),
+      finishSet: document.getElementById('finish-set'),
+      skipRest: document.getElementById('skip-rest'),
+      nextExercise: document.getElementById('next-exercise'),
+      resetExercise: document.getElementById('reset-exercise'),
+      exerciseList: document.getElementById('exercise-list'),
+      backHome: document.getElementById('back-home')
+    };
+
+    const mediaMap = {
+      "Back squat": ["assets/Back squat.gif","assets/Back squat.png","assets/Back squat.jpg","assets/Back squat.jpeg","assets/Back squat.webp"],
+      "RDL con bilanciere": ["assets/RDL con bilanciere.gif","assets/RDL con bilanciere.png","assets/RDL con bilanciere.jpg","assets/RDL con bilanciere.jpeg","assets/RDL con bilanciere.webp"],
+      "Bulgarian split squat con bilanciere": ["assets/Bulgarian split squat con bilanciere.gif","assets/Bulgarian split squat con bilanciere.png","assets/Bulgarian split squat con bilanciere.jpg","assets/Bulgarian split squat con bilanciere.jpeg","assets/Bulgarian split squat con bilanciere.webp"],
+      "Hip thrust con bilanciere su panca": ["assets/Hip thrust con bilanciere su panca.gif","assets/Hip thrust con bilanciere su panca.png","assets/Hip thrust con bilanciere su panca.jpg","assets/Hip thrust con bilanciere su panca.jpeg","assets/Hip thrust con bilanciere su panca.webp"],
+      "Calf raise in piedi": ["assets/Calf raise in piedi.gif","assets/Calf raise in piedi.png","assets/Calf raise in piedi.jpg","assets/Calf raise in piedi.jpeg","assets/Calf raise in piedi.webp"],
+      "Leg curl da sdraiato": ["assets/Leg curl da sdraiato.gif","assets/Leg curl da sdraiato.png","assets/Leg curl da sdraiato.jpg","assets/Leg curl da sdraiato.jpeg","assets/Leg curl da sdraiato.webp"],
+      "Panca piana con bilanciere": ["assets/Panca piana con bilanciere.gif","assets/Panca piana con bilanciere.png","assets/Panca piana con bilanciere.jpg","assets/Panca piana con bilanciere.jpeg","assets/Panca piana con bilanciere.webp"],
+      "Spinte con manubri 30 gradi": ["assets/Spinte con manubri 30 gradi.gif","assets/Spinte con manubri 30 gradi.png","assets/Spinte con manubri 30 gradi.jpg","assets/Spinte con manubri 30 gradi.jpeg","assets/Spinte con manubri 30 gradi.webp"],
+      "Rematore con bilanciere presa larga": ["assets/Rematore con bilanciere presa larga.gif","assets/Rematore con bilanciere presa larga.png","assets/Rematore con bilanciere presa larga.jpg","assets/Rematore con bilanciere presa larga.jpeg","assets/Rematore con bilanciere presa larga.webp"],
+      "T-Bar presa stretta": ["assets/T-Bar presa stretta.gif","assets/T-Bar presa stretta.png","assets/T-Bar presa stretta.jpg","assets/T-Bar presa stretta.jpeg","assets/T-Bar presa stretta.webp"],
+      "French press con bilanciere EZ": ["assets/French press con bilanciere EZ.gif","assets/French press con bilanciere EZ.png","assets/French press con bilanciere EZ.jpg","assets/French press con bilanciere EZ.jpeg","assets/French press con bilanciere EZ.webp"],
+      "Curl bicipiti con bilanciere EZ": ["assets/Curl bicipiti con bilanciere EZ.gif","assets/Curl bicipiti con bilanciere EZ.png","assets/Curl bicipiti con bilanciere EZ.jpg","assets/Curl bicipiti con bilanciere EZ.jpeg","assets/Curl bicipiti con bilanciere EZ.webp"],
+      "Alzate laterali con manubri": ["assets/Alzate laterali con manubri.gif","assets/Alzate laterali con manubri.png","assets/Alzate laterali con manubri.jpg","assets/Alzate laterali con manubri.jpeg","assets/Alzate laterali con manubri.webp"],
+      "Half-kneeling landmine press": ["assets/Half-kneeling landmine press.gif","assets/Half-kneeling landmine press.png","assets/Half-kneeling landmine press.jpg","assets/Half-kneeling landmine press.jpeg","assets/Half-kneeling landmine press.webp"],
+      "Pallof press": ["assets/Pallof press.gif","assets/Pallof press.png","assets/Pallof press.jpg","assets/Pallof press.jpeg","assets/Pallof press.webp"],
+      "Side plank": ["assets/Side plank.gif","assets/Side plank.png","assets/Side plank.jpg","assets/Side plank.jpeg","assets/Side plank.webp"],
+      "Face pull": ["assets/Face pull.gif","assets/Face pull.png","assets/Face pull.jpg","assets/Face pull.jpeg","assets/Face pull.webp"],
+      "Chest-supported row": ["assets/Chest-supported row.gif","assets/Chest-supported row.png","assets/Chest-supported row.jpg","assets/Chest-supported row.jpeg","assets/Chest-supported row.webp"]
+    };
+
+    function averageRest(ex) {
+      return Math.round((ex.restMin + ex.restMax) / 2);
+    }
+    function restLabel(ex) {
+      return `${ex.restMin}-${ex.restMax} s`;
+    }
+    function formatTime(seconds) {
+      const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+      const s = String(seconds % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+    function stopTimer() {
+      if (state.timer) clearInterval(state.timer);
+      state.timer = null;
+    }
+    function renderHome() {
+      el.dayGrid.innerHTML = '';
+      Object.entries(workoutData).forEach(([day, exercises]) => {
+        const totalSets = exercises.reduce((sum, ex) => sum + ex.sets, 0);
+        const card = document.createElement('button');
+        card.className = 'card day-card';
+        card.innerHTML = `
+          <div>
+            <h2>${day}</h2>
+            <p>${exercises.length} esercizi</p>
+          </div>
+          <div class="chip-row">
+            <span class="chip">${totalSets} serie</span>
+          </div>
+        `;
+        card.addEventListener('click', () => openDay(day));
+        el.dayGrid.appendChild(card);
+      });
+    }
+    function showScreen(screen) {
+      el.home.classList.toggle('active', screen === 'home');
+      el.workout.classList.toggle('active', screen === 'workout');
+    }
+    function openDay(day) {
+      state.currentDay = day;
+      state.exerciseIndex = 0;
+      state.completedSets = 0;
+      stopTimer();
+      renderWorkout();
+      showScreen('workout');
+    }
+    function currentExercise() {
+      return workoutData[state.currentDay][state.exerciseIndex];
+    }
+    function renderMedia(name) {
+      const candidates = mediaMap[name] || [];
+      el.media.innerHTML = '';
+      if (!candidates.length) {
+        el.media.innerHTML = `<div class="media-placeholder"><strong>Nessun file associato</strong><br><span class="hint">Aggiungi una GIF o immagine nella cartella assets con il nome dell'esercizio.</span></div>`;
+        return;
+      }
+      const img = document.createElement('img');
+      let idx = 0;
+      img.alt = `Demo esercizio: ${name}`;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.onerror = () => {
+        idx += 1;
+        if (idx < candidates.length) img.src = candidates[idx];
+        else el.media.innerHTML = `<div class="media-placeholder"><strong>Media non trovato</strong><br><span class="hint">Metti il file in assets usando esattamente il nome: ${name}</span></div>`;
+      };
+      img.src = candidates[idx];
+      el.media.appendChild(img);
+    }
+    function renderExerciseList() {
+      el.exerciseList.innerHTML = '';
+      workoutData[state.currentDay].forEach((ex, i) => {
+        const item = document.createElement('div');
+        item.className = 'exercise-item';
+        item.style.opacity = i < state.exerciseIndex ? .65 : 1;
+        item.innerHTML = `<strong>${i + 1}. ${ex.name}</strong><span class="hint">${ex.sets} serie · ${ex.reps} · recupero ${restLabel(ex)}</span>`;
+        el.exerciseList.appendChild(item);
+      });
+    }
+    function renderSeriesDots(ex) {
+      el.seriesDots.innerHTML = '';
+      for (let i = 0; i < ex.sets; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'series-dot';
+        if (i < state.completedSets) dot.classList.add('done');
+        else if (i === state.completedSets) dot.classList.add('current');
+        el.seriesDots.appendChild(dot);
+      }
+    }
+    function renderWorkout() {
+      const ex = currentExercise();
+      el.dayName.textContent = state.currentDay;
+      el.counter.textContent = `Esercizio ${state.exerciseIndex + 1} di ${workoutData[state.currentDay].length}`;
+      el.title.textContent = ex.name;
+      el.subtitle.textContent = `Serie completate: ${state.completedSets} / ${ex.sets}`;
+      el.seriesValue.textContent = `${ex.sets}`;
+      el.repsValue.textContent = ex.reps;
+      el.restValue.textContent = restLabel(ex);
+      renderSeriesDots(ex);
+      renderExerciseList();
+      renderMedia(ex.name);
+      const finished = state.completedSets >= ex.sets;
+      el.finishSet.hidden = finished;
+      el.skipRest.hidden = finished;
+      el.nextExercise.hidden = !finished;
+      el.statusBanner.hidden = !finished;
+      if (!state.timer && !finished) {
+        el.timerLabel.textContent = 'Pronto per iniziare';
+        el.timerDisplay.textContent = '00:00';
+        el.timerHint.textContent = `Il recupero userà ${averageRest(ex)} secondi come valore centrale del range.`;
+      }
+      if (finished) {
+        el.timerLabel.textContent = 'Seduta in pausa';
+        el.timerDisplay.textContent = '00:00';
+        el.timerHint.textContent = state.exerciseIndex === workoutData[state.currentDay].length - 1
+          ? 'Hai completato tutta la seduta.'
+          : 'Passa all’esercizio successivo.';
+      }
+    }
+    function startRest() {
+      const ex = currentExercise();
+      stopTimer();
+      state.remaining = averageRest(ex);
+      el.timerLabel.textContent = 'Recupero in corso';
+      el.timerDisplay.textContent = formatTime(state.remaining);
+      el.timerHint.textContent = 'Al termine sentirai un avviso sonoro del browser, se supportato.';
+      state.timer = setInterval(() => {
+        state.remaining -= 1;
+        el.timerDisplay.textContent = formatTime(Math.max(0, state.remaining));
+        if (state.remaining <= 0) {
+          stopTimer();
+          el.timerLabel.textContent = 'Recupero finito';
+          el.timerDisplay.textContent = '00:00';
+          el.timerHint.textContent = 'Puoi iniziare la serie successiva.';
+          if ('vibrate' in navigator) navigator.vibrate([200, 100, 200]);
+        }
+      }, 1000);
+    }
+    el.finishSet.addEventListener('click', () => {
+      const ex = currentExercise();
+      if (state.completedSets >= ex.sets) return;
+      state.completedSets += 1;
+      renderSeriesDots(ex);
+      el.subtitle.textContent = `Serie completate: ${state.completedSets} / ${ex.sets}`;
+      if (state.completedSets >= ex.sets) {
+        stopTimer();
+        renderWorkout();
+      } else {
+        startRest();
+        renderWorkout();
+      }
+    });
+    el.skipRest.addEventListener('click', () => {
+      stopTimer();
+      el.timerLabel.textContent = 'Recupero saltato';
+      el.timerDisplay.textContent = '00:00';
+      el.timerHint.textContent = 'Puoi partire subito con la prossima serie.';
+    });
+    el.nextExercise.addEventListener('click', () => {
+      const exercises = workoutData[state.currentDay];
+      if (state.exerciseIndex < exercises.length - 1) {
+        state.exerciseIndex += 1;
+        state.completedSets = 0;
+        stopTimer();
+        renderWorkout();
+      } else {
+        showScreen('home');
+      }
+    });
+    el.resetExercise.addEventListener('click', () => {
+      state.completedSets = 0;
+      stopTimer();
+      renderWorkout();
+    });
+    el.backHome.addEventListener('click', () => {
+      stopTimer();
+      showScreen('home');
+    });
+
+    (function(){
+      const t = document.querySelector('[data-theme-toggle]');
+      const r = document.documentElement;
+      let d = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light';
+      r.setAttribute('data-theme', d);
+      t.innerHTML = d === 'dark'
+        ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+        : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      t.addEventListener('click', ()=>{
+        d = d === 'dark' ? 'light' : 'dark';
+        r.setAttribute('data-theme', d);
+        t.innerHTML = d === 'dark'
+          ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+          : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      });
+    })();
+
+    renderHome();
+  </script>
+</body>
+</html>
